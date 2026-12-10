@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PEAT HydroStat — Peat-Moisture Meter (Kelompok 3)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            hydro: {
+              bg: '#F4F7FA',
+              surface: '#FFFFFF',
+              soft: '#EAF3FA',
+              border: '#D6E2EE',
+              navy: '#0F2744',
+              navyLight: '#1B3B63',
+              teal: '#0891B2',
+              sky: '#0EA5E9',
+              muted: '#52657A',
+            }
+          },
+          fontFamily: {
+            serif: ['Newsreader', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F4F7FA;
+      color: #0F2744;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .font-editorial {
+      font-family: 'Newsreader', Georgia, serif;
+    }
+    input[type="range"] {
+      accent-color: #0891B2;
+    }
+
+    @keyframes flameFlicker {
+      0%, 100% { transform: scaleY(1) skewX(0deg); opacity: 0.92; }
+      25% { transform: scaleY(1.12) skewX(-3deg); opacity: 1; }
+      50% { transform: scaleY(0.92) skewX(2deg); opacity: 0.85; }
+      75% { transform: scaleY(1.08) skewX(-1deg); opacity: 0.98; }
+    }
+    @keyframes smokeDrift {
+      0% { transform: translateY(8px) translateX(0px) scale(0.9); opacity: 0; }
+      30% { opacity: 0.45; }
+      100% { transform: translateY(-44px) translateX(14px) scale(1.35); opacity: 0; }
+    }
+    @keyframes sparkRise {
+      0% { transform: translateY(0px) translateX(0px); opacity: 0.95; }
+      100% { transform: translateY(-58px) translateX(10px); opacity: 0; }
+    }
+    @keyframes emberPulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 0.95; }
+    }
+    @keyframes signalArc {
+      0%, 100% { opacity: 0.25; }
+      50% { opacity: 1; }
+    }
+
+    .anim-flame-1 { transform-origin: 245px 158px; animation: flameFlicker 1.4s ease-in-out infinite; }
+    .anim-flame-2 { transform-origin: 282px 156px; animation: flameFlicker 1.7s ease-in-out 0.3s infinite; }
+    .anim-flame-3 { transform-origin: 314px 160px; animation: flameFlicker 1.2s ease-in-out 0.6s infinite; }
+    .anim-smoke-1 { animation: smokeDrift 4.2s ease-out infinite; }
+    .anim-smoke-2 { animation: smokeDrift 4.8s ease-out 1.4s infinite; }
+    .anim-smoke-3 { animation: smokeDrift 4.5s ease-out 2.6s infinite; }
+    .anim-spark-1 { animation: sparkRise 2.4s ease-out infinite; }
+    .anim-spark-2 { animation: sparkRise 2.8s ease-out 0.9s infinite; }
+    .anim-spark-3 { animation: sparkRise 2.1s ease-out 1.6s infinite; }
+    .anim-ember { animation: emberPulse 2s ease-in-out infinite; }
+    .anim-signal-1 { animation: signalArc 2s ease-in-out infinite; }
+    .anim-signal-2 { animation: signalArc 2s ease-in-out 0.35s infinite; }
+    .anim-signal-3 { animation: signalArc 2s ease-in-out 0.7s infinite; }
+
+    .animations-paused .anim-flame-1,
+    .animations-paused .anim-flame-2,
+    .animations-paused .anim-flame-3,
+    .animations-paused .anim-smoke-1,
+    .animations-paused .anim-smoke-2,
+    .animations-paused .anim-smoke-3,
+    .animations-paused .anim-spark-1,
+    .animations-paused .anim-spark-2,
+    .animations-paused .anim-spark-3,
+    .animations-paused .anim-ember,
+    .animations-paused .anim-signal-1,
+    .animations-paused .anim-signal-2,
+    .animations-paused .anim-signal-3 {
+      animation-play-state: paused !important;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-hydro-teal/20 selection:text-hydro-navy">
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-40 border-b border-hydro-border bg-white/95 backdrop-blur-md">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <a href="#top" class="flex items-center gap-2.5 text-hydro-navy">
+        <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-hydro-navy text-white">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+          </svg>
+        </span>
+        <span class="font-editorial text-lg font-semibold tracking-tight">
+          PEAT <span class="italic text-hydro-teal">HydroStat</span>
+        </span>
+      </a>
+
+      <nav class="hidden items-center gap-5 text-sm font-medium text-hydro-muted lg:flex">
+        <a href="#latar-belakang" class="transition hover:text-hydro-navy">Latar Belakang</a>
+        <a href="#prinsip-fisis" class="transition hover:text-hydro-navy">Prinsip Fisis</a>
+        <a href="#status" class="transition hover:text-hydro-navy">Data Live</a>
+        <a href="#grafik" class="transition hover:text-hydro-navy">Grafik</a>
+        <a href="#kalibrasi" class="transition hover:text-hydro-navy">Kalibrasi</a>
+        <a href="#tim" class="transition hover:text-hydro-navy">Tim</a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button id="toggleAnimBtn" type="button" class="hidden rounded-lg border border-hydro-border bg-hydro-bg px-2.5 py-1.5 font-mono text-[11px] font-medium text-hydro-navy transition hover:border-hydro-teal sm:inline-flex">
+          Jeda Animasi
+        </button>
+        <span id="connBadge" class="inline-flex items-center gap-1.5 rounded-full border border-hydro-teal/30 bg-hydro-soft px-3 py-1 font-mono text-xs font-medium text-hydro-navy">
+          <span id="connDot" class="h-2 w-2 rounded-full bg-hydro-teal"></span>
+          <span id="connLabel">Mode Demo</span>
+        </span>
+        <button id="openFirebaseBtn" type="button" class="rounded-lg bg-hydro-navy px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-hydro-navyLight">
+          Hubungkan Firebase
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Full-Bleed Dark Navy Hero (Editorial Field Atlas Style) -->
+  <section id="top" class="border-b border-hydro-navyLight bg-hydro-navy text-white">
+    <div class="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:py-16">
+      <div class="space-y-6 lg:col-span-6">
+        <p class="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-sky-300/80">
+          MITIGASI BENCANA GEOFISIKA · KELOMPOK 03
+        </p>
+
+        <div>
+          <h1 class="font-editorial text-5xl font-bold leading-[1.02] tracking-tight text-white sm:text-6xl">
+            PEAT<br />
+            <span class="italic font-semibold text-sky-300">HydroStat.</span>
+          </h1>
+          <div class="mt-4 space-y-1 font-mono text-xs text-sky-200/80">
+            <p>PEAT-Moisture Meter · NODE PEAT-PULSE v1</p>
+            <p>Pemantauan kelembapan tanah gambut berbasis ESP32 &amp; telemetri.</p>
+          </div>
+        </div>
+
+        <p class="font-editorial text-xl leading-snug text-white/95 sm:text-2xl">
+          Sistem peringatan dini (<span class="italic">Early Warning System</span>) kadar air tanah gambut untuk mitigasi risiko kebakaran bawah permukaan
+        </p>
+
+        <p class="text-sm leading-relaxed text-sky-100/75">
+          Teknik Geofisika · satu node sensor, pemantauan kontinu. Jelajahi latar belakang, prinsip fisis dielektrik, data telemetri <span class="italic">real-time</span>, dan lab kalibrasi di balik alat kami.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <a href="#peta-baca" class="inline-flex items-center gap-2 rounded bg-sky-300 px-5 py-2.5 text-sm font-semibold text-hydro-navy transition hover:bg-sky-200">
+            Mulai eksplorasi ↓
+          </a>
+          <span id="groupBadge" class="rounded border border-white/20 px-3 py-2 font-mono text-xs text-sky-200">
+            Node: PEAT-PULSE v1
+          </span>
+        </div>
+      </div>
+
+      <!-- Framed Animated Field Plate -->
+      <div id="heroPlate" class="lg:col-span-6">
+        <div class="rounded-lg border border-white/15 bg-[#09192D] p-4 shadow-2xl">
+          <div class="mb-2.5 flex items-center justify-between font-mono text-[10px] uppercase tracking-wider text-sky-200/75">
+            <span>FIELD MONITOR / 01</span>
+            <span id="heroTimestamp">UPDATE: 13:59 WIB</span>
+          </div>
+
+          <div class="overflow-hidden rounded border border-white/10 bg-[#0A1B30]">
+            <svg viewBox="0 0 360 250" class="h-auto w-full" aria-label="Ilustrasi animasi hutan gambut terbakar dan sensor peringatan dini ESP32">
+              <defs>
+                <linearGradient id="fireSkyGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#0B1F3A" />
+                  <stop offset="65%" stop-color="#1E293B" />
+                  <stop offset="100%" stop-color="#451A12" />
+                </linearGradient>
+                <radialGradient id="fireGlow" cx="78%" cy="62%" r="45%">
+                  <stop offset="0%" stop-color="#F97316" stop-opacity="0.45" />
+                  <stop offset="60%" stop-color="#EA580C" stop-opacity="0.15" />
+                  <stop offset="100%" stop-color="#0B1F3A" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="peatGround" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#132A3E" />
+                  <stop offset="55%" stop-color="#1F2937" />
+                  <stop offset="100%" stop-color="#3B1810" />
+                </linearGradient>
+              </defs>
+
+              <rect width="360" height="162" fill="url(#fireSkyGrad)" />
+              <rect width="360" height="162" fill="url(#fireGlow)" />
+
+              <path d="M0 140 L30 124 L65 135 L110 118 L155 134 L200 122 L250 132 L305 119 L360 133 L360 162 L0 162 Z" fill="#0F2236" opacity="0.85" />
+
+              <g fill="#94A3B8">
+                <circle cx="250" cy="95" r="18" class="anim-smoke-1" />
+                <circle cx="285" cy="82" r="22" class="anim-smoke-2" />
+                <circle cx="315" cy="96" r="16" class="anim-smoke-3" />
+              </g>
+
+              <g fill="#134E4A">
+                <polygon points="28,158 42,108 56,158" />
+                <polygon points="55,158 72,96 89,158" />
+                <polygon points="88,158 102,115 116,158" />
+              </g>
+              <g fill="#0D9488" opacity="0.55">
+                <polygon points="42,108 42,158 56,158" />
+                <polygon points="72,96 72,158 89,158" />
+              </g>
+
+              <g fill="#27272A">
+                <polygon points="215,158 228,112 241,158" />
+                <polygon points="258,158 274,102 290,158" />
+                <polygon points="302,158 316,114 330,158" />
+              </g>
+
+              <g class="anim-flame-1">
+                <path d="M235 160 Q242 128 248 118 Q254 134 259 160 Z" fill="#EA580C" />
+                <path d="M240 160 Q245 138 248 131 Q252 142 254 160 Z" fill="#FACC15" />
+              </g>
+              <g class="anim-flame-2">
+                <path d="M268 160 Q278 116 285 104 Q292 124 297 160 Z" fill="#DC2626" />
+                <path d="M274 160 Q281 128 285 119 Q289 134 292 160 Z" fill="#FB923C" />
+                <path d="M278 160 Q283 140 285 134 Q288 144 289 160 Z" fill="#FDE047" />
+              </g>
+              <g class="anim-flame-3">
+                <path d="M303 160 Q311 126 317 116 Q323 132 328 160 Z" fill="#EA580C" />
+                <path d="M309 160 Q314 138 317 130 Q320 142 322 160 Z" fill="#FDE047" />
+              </g>
+
+              <circle cx="248" cy="116" r="2" fill="#FDE047" class="anim-spark-1" />
+              <circle cx="284" cy="102" r="2.2" fill="#FB923C" class="anim-spark-2" />
+              <circle cx="316" cy="114" r="1.8" fill="#FACC15" class="anim-spark-3" />
+
+              <rect x="0" y="158" width="360" height="92" fill="url(#peatGround)" />
+              <line x1="0" y1="158" x2="210" y2="158" stroke="#34D399" stroke-width="2" stroke-opacity="0.7" />
+              <line x1="210" y1="158" x2="360" y2="158" stroke="#F97316" stroke-width="2" />
+
+              <g class="anim-ember">
+                <ellipse cx="285" cy="186" rx="54" ry="12" fill="#EA580C" opacity="0.4" />
+                <ellipse cx="290" cy="186" rx="30" ry="6" fill="#FACC15" opacity="0.55" />
+              </g>
+              <text x="285" y="216" text-anchor="middle" fill="#FDBA74" font-family="JetBrains Mono, monospace" font-size="8">SUBSURFACE FIRE RISK</text>
+
+              <rect x="122" y="128" width="38" height="22" rx="4" fill="#0F2744" stroke="#38BDF8" stroke-width="1.5" />
+              <text x="141" y="142" text-anchor="middle" fill="#E0F2FE" font-family="JetBrains Mono, monospace" font-size="8" font-weight="bold">ESP32</text>
+              <line x1="141" y1="150" x2="141" y2="215" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round" />
+              <circle cx="141" cy="215" r="3.5" fill="#38BDF8" />
+
+              <line x1="141" y1="128" x2="141" y2="114" stroke="#38BDF8" stroke-width="1.5" />
+              <path d="M149 114 A10 10 0 0 1 156 121" fill="none" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round" class="anim-signal-1" />
+              <path d="M152 108 A16 16 0 0 1 163 119" fill="none" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round" class="anim-signal-2" />
+              <path d="M155 102 A22 22 0 0 1 170 117" fill="none" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round" class="anim-signal-3" />
+
+              <text x="14" y="182" fill="#7DD3FC" font-family="JetBrains Mono, monospace" font-size="8">ZONA GAMBUT TERPANTAU</text>
+              <text x="14" y="195" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="7.5">Early Warning System</text>
+            </svg>
+          </div>
+
+          <div class="mt-3 flex items-center justify-between font-mono text-[10px] text-sky-200/80">
+            <span>PLATE 01 / ILUSTRASI MITIGASI KARHUTLA</span>
+            <span id="plateStatusLine" class="font-semibold text-white">100% BASAH · Raw ADC 1376</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="mx-auto max-w-6xl space-y-14 px-4 py-10 sm:px-6 sm:py-12">
+
+    <!-- Peta Baca / Chapter Index -->
+    <section id="peta-baca" class="space-y-4">
+      <div class="flex items-end justify-between border-b border-hydro-border pb-3">
+        <div>
+          <p class="font-mono text-xs font-semibold uppercase tracking-wider text-hydro-teal">PETA BACA · 06 BAGIAN</p>
+          <h2 class="font-editorial text-3xl font-semibold text-hydro-navy">Jelajahi sistem kami.</h2>
+        </div>
+      </div>
+
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <a href="#latar-belakang" class="group rounded-xl border border-hydro-border bg-white p-4 transition hover:border-hydro-teal hover:shadow-sm">
+          <p class="font-mono text-xs font-semibold text-hydro-teal">01 / LATAR BELAKANG</p>
+          <p class="mt-1 font-editorial text-lg font-semibold text-hydro-navy group-hover:text-hydro-teal">Urgensi Kebakaran Gambut</p>
+          <p class="mt-1 text-xs text-hydro-muted">Mengapa pemantauan dini subsurface fire penting dilakukan secara kontinu.</p>
+        </a>
+        <a href="#prinsip-fisis" class="group rounded-xl border border-hydro-border bg-white p-4 transition hover:border-hydro-teal hover:shadow-sm">
+          <p class="font-mono text-xs font-semibold text-hydro-teal">02 / PRINSIP FISIS</p>
+          <p class="mt-1 font-editorial text-lg font-semibold text-hydro-navy group-hover:text-hydro-teal">Dielektrik &amp; Arsitektur ESP32</p>
+          <p class="mt-1 text-xs text-hydro-muted">Keterkaitan fisika tanah, pin GPIO 34, dan telemetri peringatan dini.</p>
+        </a>
+        <a href="#status" class="group rounded-xl border border-hydro-border bg-white p-4 transition hover:border-hydro-teal hover:shadow-sm">
+          <p class="font-mono text-xs font-semibold text-hydro-teal">03 / TELEMETRI LIVE</p>
+          <p class="mt-1 font-editorial text-lg font-semibold text-hydro-navy group-hover:text-hydro-teal">Status Kelembapan Real-Time</p>
+          <p class="mt-1 text-xs text-hydro-muted">Pembacaan persentase, Raw ADC 12-bit, dan status kering/basah.</p>
+        </a>
+        <a href="#grafik" class="group rounded-xl border border-hydro-border bg-white p-4 transition hover:border-hydro-teal hover:shadow-sm">
+          <p class="font-mono text-xs font-semibold text-hydro-teal">04 / DERET WAKTU</p>
+          <p class="mt-1 font-editorial text-lg font-semibold text-hydro-navy group-hover:text-hydro-teal">Grafik Tren Kelembapan</p>
+          <p class="mt-1 text-xs text-hydro-muted">Visualisasi perubahan kadar air dari waktu ke waktu terhadap batas 30%.</p>
+        </a>
+        <a href="#kalibrasi" class="group rounded-xl border border-hydro-border bg-white p-4 transition hover:border-hydro-teal hover:shadow-sm">
+          <p class="font-mono text-xs font-semibold text-hydro-teal">05 / LAB KALIBRASI</p>
+          <p class="mt-1 font-editorial text-lg font-semibold text-hydro-navy group-hover:text-hydro-teal">Simulasi Rumus Konversi ADC</p>
+          <p class="mt-1 text-xs text-hydro-muted">Uji patokan nilai kering/basah serta salin konstanta ke Arduino IDE.</p>
+        </a>
+        <a href="#lokasi" class="group rounded-xl border border-hydro-border bg-white p-4 transition hover:border-hydro-teal hover:shadow-sm">
+          <p class="font-mono text-xs font-semibold text-hydro-teal">06 / LOKASI &amp; KODE</p>
+          <p class="mt-1 font-editorial text-lg font-semibold text-hydro-navy group-hover:text-hydro-teal">Roadmap Spasial &amp; Firebase</p>
+          <p class="mt-1 text-xs text-hydro-muted">Rencana pemetaan lokasi alat, kode ESP32, dan profil Tim Penelitian.</p>
+        </a>
+      </div>
+    </section>
+
+    <!-- Bab 01: Latar Belakang -->
+    <section id="latar-belakang" class="space-y-6">
+      <div class="flex items-end justify-between border-b border-hydro-border pb-3">
+        <div>
+          <p class="font-mono text-xs font-semibold uppercase tracking-wider text-hydro-teal">BAB 01 · LATAR BELAKANG &amp; TUJUAN</p>
+          <h2 class="font-editorial text-3xl font-semibold text-hydro-navy">Mengapa Kelembapan Tanah Gambut Harus Dipantau Terus-Menerus?</h2>
+        </div>
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-12">
+        <div class="space-y-4 text-sm leading-relaxed text-hydro-navy/90 lg:col-span-7 sm:text-base">
+          <p>
+            Kebakaran hutan dan lahan (karhutla) di ekosistem gambut merupakan ancaman ekologis serius karena bersifat <strong>kebakaran bawah permukaan (<span class="italic">subsurface fire</span>)</strong>. Bara api dapat menjalar di lapisan gambut di bawah tanah tanpa terlihat langsung di permukaan, sehingga sangat sulit dideteksi maupun dipadamkan secara manual.
+          </p>
+          <p>
+            Saat musim kemarau atau drainase berlebih menurunkan kadar air tanah gambut hingga kondisi kritis, material organik gambut berubah menjadi sangat mudah tersulut. Oleh karena itu, <strong>Peat-Moisture Meter</strong> hadir sebagai sistem peringatan dini (<span class="italic">Early Warning System</span>) berbasis mikrokontroler ESP32 yang memantau kondisi tanah secara kontinu dan mengirim peringatan otomatis sebelum kebakaran terjadi.
+          </p>
+        </div>
+
+        <div class="rounded-xl border border-hydro-border bg-white p-5 lg:col-span-5">
+          <p class="font-mono text-xs font-semibold uppercase tracking-wider text-hydro-teal">Fokus Pengembangan</p>
+          <ol class="mt-3 list-decimal space-y-2.5 pl-4 text-sm text-hydro-navy">
+            <li>Merancang sistem pemantauan kadar air tanah gambut portabel berbasis <strong>ESP32</strong>.</li>
+            <li>Mengamati respons pembacaan sensor terhadap variasi kondisi gambut kering, lembap, dan basah.</li>
+            <li>Menghubungkan data lapangan secara <span class="italic">real-time</span> ke <strong>bot Telegram</strong> dan dasbor web untuk peringatan dini karhutla.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bab 02: Prinsip Fisis & Arsitektur -->
+    <section id="prinsip-fisis" class="space-y-6">
+      <div class="flex items-end justify-between border-b border-hydro-border pb-3">
+        <div>
+          <p class="font-mono text-xs font-semibold uppercase tracking-wider text-hydro-teal">BAB 02 · PRINSIP FISIS &amp; PERANGKAT KERAS</p>
+          <h2 class="font-editorial text-3xl font-semibold text-hydro-navy">Jembatan Fisika Tanah &amp; Mitigasi Geofisika</h2>
+        </div>
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-12">
+        <div class="space-y-4 lg:col-span-7">
+          <div class="rounded-xl border-l-4 border-hydro-teal bg-white p-5 shadow-sm">
+            <p class="font-mono text-xs font-semibold uppercase tracking-wider text-hydro-teal">Relevansi Geofisika Dekat-Permukaan</p>
+            <p class="mt-2 text-sm leading-relaxed text-hydro-navy">
+              Sensor kelembapan kapasitif membaca perubahan <strong>konstanta dielektrik tanah</strong> yang sangat sensitif terhadap kandungan air (air memiliki konstanta dielektrik ~80, sedangkan gambut kering hanya ~2–5). Prinsip fisika tanah ini serumpun dengan metode <strong>GPR</strong> dan <strong>TDR</strong> pada geofisika dekat-permukaan, lalu diterapkan pada instrumentasi pemantauan bahaya kebencanaan secara kontinu.
+            </p>
+          </div>
+          <p class="text-sm leading-relaxed text-hydro-muted">
+            Sinyal analog dari sensor dibaca melalui pin <code class="rounded bg-white px-1.5 py-0.5 font-mono text-xs text-hydro-navy">GPIO 34</code> (kanal <strong>ADC1</strong> ESP32 beresolusi 12-bit) agar pembacaan tetap stabil meski modul Wi-Fi aktif mengirim data.
+          </p>
+        </div>
+
+        <div class="overflow-hidden rounded-xl border border-hydro-border bg-white lg:col-span-5">
+          <div class="bg-hydro-navy px-4 py-2.5 font-mono text-xs font-semibold text-white">
+            Skema Koneksi Pin ESP32 (PEAT-PULSE v1)
+          </div>
+          <table class="w-full text-left text-xs">
+            <thead class="bg-hydro-soft font-mono text-hydro-navy">
+              <tr>
+                <th class="px-4 py-2.5">Pin Sensor</th>
+                <th class="px-4 py-2.5">Pin ESP32</th>
+                <th class="px-4 py-2.5">Fungsi</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-hydro-border font-mono">
+              <tr>
+                <td class="px-4 py-2.5">VCC</td>
+                <td class="px-4 py-2.5 font-semibold text-hydro-teal">3V3</td>
+                <td class="px-4 py-2.5 font-sans text-hydro-muted">Catu daya 3,3V</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-2.5">GND</td>
+                <td class="px-4 py-2.5 font-semibold text-hydro-teal">GND</td>
+                <td class="px-4 py-2.5 font-sans text-hydro-muted">Ground bersama</td>
+              </tr>
+              <tr>
+                <td class="px-4 py-2.5">AOUT / SIG</td>
+                <td class="px-4 py-2.5 font-semibold text-hydro-teal">GPIO 34</td>
+                <td class="px-4 py-2.5 font-sans text-hydro-muted">Input analog 12-bit</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bab 03: Status Live & Gauge Section -->
+    <section id="status" class="space-y-4">
+      <div class="flex flex-wrap items-end justify-between gap-3 border-b border-hydro-border pb-3">
+        <div>
+          <p class="font-mono text-xs font-semibold uppercase tracking-wider text-hydro-teal">BAB 03 · TELEMETRI SENSOR</p>
+          <h2 class="font-editorial text-3xl font-semibold text-hydro-navy">Ringkasan Status Kelembapan</h2>
+        </div>
+        <button id="simNewPointBtn" type="button" class="inline-flex items-center gap-2 rounded-lg border border-hydro-border bg-white px-3.5 py-1.5 font-mono text-xs font-semibold text-hydro-navy transition hover:border-hydro-teal hover:bg-hydro-soft">
+          + Simulasi Data Masuk
+        </button>
+      </div>
+
+      <div class="grid gap-4 lg:grid-cols-12">
+        <div class="flex flex-col justify-between rounded-xl border border-hydro-border bg-hydro-navy p-5 text-white lg:col-span-4">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-xs uppercase tracking-wider text-sky-200">Pembacaan Terkini</span>
+            <span id="heroStatusBadge" class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5">
+              <span id="heroStatusDot" class="h-2 w-2 rounded-full bg-emerald-400"></span>
+              <span id="heroStatusText" class="font-mono text-[11px] font-bold tracking-wider">BASAH</span>
+            </span>
+          </div>
+
+          <div class="my-4 flex items-center gap-5">
+            <div class="relative flex h-24 w-24 shrink-0 items-center justify-center">
+              <svg class="h-full w-full -rotate-90" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="10" />
+                <circle id="gaugeArc" cx="50" cy="50" r="42" fill="none" stroke="#10B981" stroke-width="10" stroke-linecap="round" stroke-dasharray="263.89" stroke-dashoffset="0" class="transition-all duration-500" />
+              </svg>
+              <div class="absolute inset-0 flex items-center justify-center">
+                <span id="heroPercent" class="font-mono text-xl font-bold">100%</span>
+              </div>
+            </div>
+            <div class="space-y-1.5">
+              <p class="font-mono text-xs text-sky-100/90">
+                Raw ADC: <span id="heroRaw" class="font-bold text-white">1376</span> / 4095
+              </p>
+              <p id="heroAdvice" class="text-xs leading-relaxed text-sky-100/80">
+                Kadar air gambut cukup tinggi dan aman dari kekeringan.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2 lg:col-span-8">
+          <div class="rounded-xl border border-hydro-border bg-white p-5">
+            <p class="font-mono text-xs uppercase tracking-wider text-hydro-muted">Kelembapan Tanah</p>
+            <p id="kpiPercent" class="mt-2 font-mono text-3xl font-bold text-hydro-navy">100%</p>
+            <p class="mt-1 text-xs text-hydro-muted">Skala terkalibrasi 0–100%</p>
+          </div>
+          <div class="rounded-xl border border-hydro-border bg-white p-5">
+            <p class="font-mono text-xs uppercase tracking-wider text-hydro-muted">Raw ADC (12-Bit)</p>
+            <p id="kpiRaw" class="mt-2 font-mono text-3xl font-bold text-hydro-teal">1376</p>
+            <p class="mt-1 text-xs text-hydro-muted">Makin kecil = makin basah</p>
+          </div>
+          <div class="rounded-xl border border-hydro-border bg-white p-5">
+            <p class="font-mono text-xs uppercase tracking-wider text-hydro-muted">Status Kondisi</p>
+            <p id="kpiStatus" class="mt-2 font-mono text-3xl font-bold text-emerald-700">BASAH</p>
+            <p id="kpiStatusSub" class="mt-1 text-xs text-hydro-muted">Ambang kering: &lt; 30%</p>
+          </div>
+          <div class="rounded-xl border border-hydro-border bg-white p-5">
+            <p class="font-mono text-xs uppercase tracking-wider text-hydro-muted">Total Sampel</p>
+            <p id="kpiCount" class="mt-2 font-mono text-3xl font-bold text-hydro-navy">8</p>
+            <p class="mt-1 text-xs text-hydro-muted">Rekaman sesi aktif</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bab 04: Chart Section -->
+    <section id="grafik" class="space-y-4">
+      <div class="flex flex-wrap items-end justify-between gap-3 border-b border-hydro-border pb-3">
+        <div>
+          <p class="font-mono text-xs font-semibold uppercase tracking-wider text-hydro-teal">BAB 04 · DERET WAKTU</p>
+          <h2 class="font-editorial text-3xl font-semibold text-hydro-navy">Grafik Tren Kelembapan Tanah</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-lg border border-hydro-border bg-white p-1">
+            <button id="modePercentBtn" type="button" class="rounded-md bg-hydro-navy px-3 py-1 font-mono text-xs font-semibold text-white transition">
+              Persen (%)
+            </button>
+            <button id="modeRawBtn" type="button" class="rounded-md px-3 py-1 font-mono text-xs font-semibold text-hydro-muted transition hover:text-hydro-navy">
+              Raw ADC
+            </button>
+          </div>
+          <button id="zoomChartBtn" type="button" class="rounded-lg border border-hydro-border bg-white px-3 py-1.5 font-mono text-xs font-semibold text-hydro-navy transition hover:border-hydro-teal">
+            ↗ Perbesar
+          </button>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-hydro-border bg-white p-5 shadow-sm">
+        <div class="relative h-72 w-full">
+          <canvas id="moistureChart"></canvas>
+        </div>
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-hydro-border/70 pt-3 text-xs text-hydro-muted">
+          <span>Data awal diambil dari rekaman uji alat Peat-Moisture Meter (interval 1 menit · WIB).</span>
+          <button id="resetDemoBtn" type="button" class="font-mono font-semibold text-hydro-teal hover:underline">
+            Reset Data Demo
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabel Riwayat Pengukuran per Menit -->
+      <div class="overflow-hidden rounded-2xl border border-hydro-border bg-white shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-hydro-border bg-hydro-soft px-5 py-3">
+          <div>
+            <p class="font-mono text-xs font-semibold uppercase tracking-wider text-hydro-teal">Log Pengukuran (Terbaru di Atas)</p>
+            <p class="text-xs text-hydro-muted">Tersinkronisasi otomatis dengan jam WIB (NTP) setiap 1 menit</p>
+          </div>
+          <span class="rounded bg-white px-2.5 py-1 font-mono text-xs font-semibold text-hydro-navy">Interval: 60 dtk</span>
+        </div>
+        <div class="max-h-64 overflow-y-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="sticky top-0 bg-white font-mono text-hydro-muted shadow-sm">
+              <tr class="border-b border-hydro-border">
+                <th class="px-5 py-2.5">Tanggal</th>
+                <th class="px-5 py-2.5">Waktu (WIB)</th>
+                <th class="px-5 py-2.5">Kelembapan</th>
+                <th class="px-5 py-2.5">Raw ADC</th>
+                <th class="px-5 py-2.5">Status</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody" class="divide-y divide-hydro-border/70 font-mono">
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bab 05: Calibration Lab -->
+    <section id="kalibrasi" class="space-y-4">
+      <div class="border-b border-hydro-border pb-3">
+        <p class="font-mono text-xs font-semibold uppercase tracking-wider text-hydro-teal">BAB 05 · LAB KALIBRASI INTERAKTIF</p>
+        <h2 class="font-editorial text-3xl font-semibold text-hydro-navy">Uji Rumus Konversi Raw ADC ke Persentase</h2>
+      </div>
+
+      <div class="grid gap-6 rounded-2xl border border-hydro-teal/25 bg-hydro-soft p-6 lg:grid-cols-12">
+        <div class="space-y-5 lg:col-span-7">
+          <div>
+            <div class="mb-1.5 flex items-center justify-between">
+              <label for="sliderRaw" class="text-sm font-semibold text-hydro-navy">Simulasi Pembacaan Raw ADC</label>
+              <span id="valRaw" class="font-mono text-sm font-bold text-hydro-teal">2458</span>
+            </div>
+            <input id="sliderRaw" type="range" min="1000" max="4095" value="2458" class="w-full cursor-pointer" />
+            <div class="mt-1 flex justify-between font-mono text-[11px] text-hydro-muted">
+              <span>1000 (Sangat Basah)</span>
+              <span>4095 (Sangat Kering)</span>
+            </div>
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div>
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="sliderDry" class="text-xs font-semibold text-hydro-navy">NILAI_KERING (0%)</label>
+                <span id="valDry" class="font-mono text-xs font-bold text-hydro-navy">3200</span>
+              </div>
+              <input id="sliderDry" type="range" min="2400" max="4095" value="3200" class="w-full cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="sliderWet" class="text-xs font-semibold text-hydro-navy">NILAI_BASAH (100%)</label>
+                <span id="valWet" class="font-mono text-xs font-bold text-hydro-navy">1400</span>
+              </div>
+              <input id="sliderWet" type="range" min="800" max="2300" value="1400" class="w-full cursor-pointer" />
+            </div>
+          </div>
+
+          <div>
+            <div class="mb-1.5 flex items-center justify-between">
+              <label for="sliderThresh" class="text-xs font-semibold text-hydro-navy">BATAS_KERING (Peringatan Telegram)</label>
+              <span id="valThresh" class="font-mono text-xs font-bold text-amber-700">30%</span>
+            </div>
+            <input id="sliderThresh" type="range" min="10" max="50" value="30" class="w-full cursor-pointer" />
+          </div>
+        </div>
+
+        <div class="flex flex-col justify-between rounded-xl border border-hydro-border bg-white p-5 lg:col-span-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs uppercase tracking-wider text-hydro-muted">Hasil Perhitungan</span>
+              <span id="labStatusBadge" class="rounded-full bg-hydro-soft px-2.5 py-0.5 font-mono text-xs font-bold text-hydro-teal">LEMBAP</span>
+            </div>
+
+            <div class="flex items-baseline gap-3">
+              <span id="labPercent" class="font-mono text-4xl font-bold text-hydro-navy">41%</span>
+              <span class="font-mono text-xs text-hydro-muted">dari Raw ADC <span id="labRawMirror">2458</span></span>
+            </div>
+
+            <div class="h-3 w-full overflow-hidden rounded-full bg-hydro-bg">
+              <div id="labBar" class="h-full rounded-full bg-hydro-teal transition-all duration-200" style="width: 41%"></div>
+            </div>
+
+            <div class="rounded-lg bg-hydro-bg p-3 font-mono text-xs leading-relaxed text-hydro-navy">
+              <p class="text-hydro-muted">// Rumus Arduino IDE:</p>
+              <p id="labFormula">map(2458, 3200, 1400, 0, 100) = 41%</p>
+            </div>
+          </div>
+
+          <button id="copyConstBtn" type="button" class="mt-4 w-full rounded-lg bg-hydro-navy px-4 py-2 font-mono text-xs font-semibold text-white transition hover:bg-hydro-navyLight">
+            Salin Konstanta Kalibrasi ke Clipboard
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bab 06: Location Roadmap & Code Accordion -->
+    <section id="lokasi" class="space-y-6">
+      <div class="border-b border-hydro-border pb-3">
+        <p class="font-mono text-xs font-semibold uppercase tracking-wider text-hydro-teal">BAB 06 · PENGEMBANGAN LANJUTAN &amp; KODE</p>
+        <h2 class="font-editorial text-3xl font-semibold text-hydro-navy">Lokasi Alat Berada &amp; Integrasi Firebase</h2>
+      </div>
+
+      <div class="grid gap-6 rounded-2xl border border-hydro-border bg-white p-6 lg:grid-cols-12">
+        <div class="space-y-4 lg:col-span-6">
+          <div class="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 font-mono text-xs font-semibold text-hydro-teal">
+            ROADMAP · FITUR MENDATANG
+          </div>
+          <h3 class="font-editorial text-xl font-semibold text-hydro-navy">
+            Pemetaan Titik Pasang Sensor Gambut
+          </h3>
+          <p class="text-sm leading-relaxed text-hydro-muted">
+            Ke depannya, node <strong>PEAT-PULSE</strong> dapat dilengkapi modul GPS atau titik koordinat tetap agar sebaran kelembapan di lahan gambut tampil otomatis. Sementara ini kamu dapat mengatur label lokasi untuk pratinjau kartu stasiun.
+          </p>
+
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label for="inputLocationName" class="mb-1 block font-mono text-xs font-semibold text-hydro-navy">Nama Lokasi / Plot</label>
+              <input id="inputLocationName" type="text" placeholder="Contoh: Plot Gambut Blok A" class="w-full rounded-lg border border-hydro-border bg-hydro-bg px-3 py-2 text-sm text-hydro-navy focus:border-hydro-teal focus:outline-none" />
+            </div>
+            <div>
+              <label for="inputCoords" class="mb-1 block font-mono text-xs font-semibold text-hydro-navy">Koordinat (Opsional)</label>
+              <input id="inputCoords" type="text" placeholder="-2.2136, 113.9108" class="w-full rounded-lg border border-hydro-border bg-hydro-bg px-3 py-2 font-mono text-sm text-hydro-navy focus:border-hydro-teal focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <div class="flex-1">
+              <label for="inputGroupName" class="mb-1 block font-mono text-xs font-semibold text-hydro-navy">Identitas Tim / Lab</label>
+              <input id="inputGroupName" type="text" value="Kelompok 3 · Teknik Geofisika" class="w-full rounded-lg border border-hydro-border bg-hydro-bg px-3 py-2 text-sm text-hydro-navy focus:border-hydro-teal focus:outline-none" />
+            </div>
+            <div class="flex items-end">
+              <button id="saveMetaBtn" type="button" class="rounded-lg bg-hydro-teal px-4 py-2 text-sm font-semibold text-white transition hover:bg-hydro-navy">
+                Simpan Info
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col justify-between rounded-xl border border-dashed border-hydro-border bg-hydro-bg p-5 lg:col-span-6">
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="font-mono text-xs uppercase tracking-wider text-hydro-muted">Pratinjau Kartu Stasiun</span>
+              <h4 id="previewStationName" class="mt-1 font-editorial text-xl font-semibold text-hydro-navy">
+                Stasiun Uji Gambut · PEAT-PULSE v1
+              </h4>
+            </div>
+            <span class="rounded bg-white px-2.5 py-1 font-mono text-xs font-semibold text-hydro-teal shadow-sm">
+              AKTIF
+            </span>
+          </div>
+
+          <div class="my-5 flex items-center justify-center rounded-lg border border-hydro-border bg-white p-6">
+            <div class="text-center">
+              <svg class="mx-auto h-10 w-10 text-hydro-teal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              <p id="previewCoords" class="mt-2 font-mono text-sm font-semibold text-hydro-navy">Koordinat belum ditautkan</p>
+              <p class="mt-1 text-xs text-hydro-muted">Slot siap dihubungkan ke peta spasial / modul GPS NEO-6M</p>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between font-mono text-xs text-hydro-muted">
+            <span id="previewGroup">Tim: Kelompok 3 · Teknik Geofisika</span>
+            <span>Jaringan: eduroam / Wi-Fi</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Code & Setup Accordions -->
+      <div class="grid gap-4 lg:grid-cols-2">
+        <div class="overflow-hidden rounded-xl border border-hydro-border bg-white">
+          <button type="button" data-acc="accCode" class="acc-btn flex w-full items-center justify-between px-5 py-4 text-left transition hover:bg-hydro-bg">
+            <div>
+              <span class="font-mono text-xs font-semibold text-hydro-teal">ARDUINO IDE · C++</span>
+              <p class="text-sm font-semibold text-hydro-navy">Kode Tambahan ESP32 untuk Kirim ke Firebase</p>
+            </div>
+            <span class="font-mono text-lg text-hydro-navy">+</span>
+          </button>
+          <div id="accCode" class="hidden border-t border-hydro-border bg-hydro-bg p-4">
+            <div class="mb-2 flex items-center justify-between">
+              <span class="font-mono text-xs text-hydro-muted">Gunakan #include &lt;HTTPClient.h&gt;</span>
+              <button id="copyEspCodeBtn" type="button" class="rounded bg-hydro-navy px-2.5 py-1 font-mono text-xs font-semibold text-white hover:bg-hydro-navyLight">
+                Salin Snippet
+              </button>
+            </div>
+            <pre id="espCodeBlock" class="overflow-x-auto rounded-lg bg-hydro-navy p-4 font-mono text-xs leading-relaxed text-sky-100"><code>#include &lt;HTTPClient.h&gt;
+
+const char* FIREBASE_URL = "https://peat-hydrostat-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+void kirimKeFirebase(int raw, int persen, String status, String waktu, String tanggal) {
+  if (WiFi.status() != WL_CONNECTED) return;
+  HTTPClient http;
+  String json = "{\"raw\":" + String(raw) +
+                ",\"persen\":" + String(persen) +
+                ",\"status\":\"" + status +
+                "\",\"waktu\":\"" + waktu +
+                "\",\"tanggal\":\"" + tanggal + "\"}";
+
+  http.begin(String(FIREBASE_URL) + "/terbaru.json");
+  http.addHeader("Content-Type", "application/json");
+  http.PUT(json);
+  http.end();
+
+  http.begin(String(FIREBASE_URL) + "/riwayat.json");
+  http.addHeader("Content-Type", "application/json");
+  http.POST(json);
+  http.end();
+}</code></pre>
+          </div>
+        </div>
+
+        <div class="overflow-hidden rounded-xl border border-hydro-border bg-white">
+          <button type="button" data-acc="accSetup" class="acc-btn flex w-full items-center justify-between px-5 py-4 text-left transition hover:bg-hydro-bg">
+            <div>
+              <span class="font-mono text-xs font-semibold text-hydro-teal">PANDUAN RINGKAS</span>
+              <p class="text-sm font-semibold text-hydro-navy">Cara Membuat Firebase Realtime Database (5 Menit)</p>
+            </div>
+            <span class="font-mono text-lg text-hydro-navy">+</span>
+          </button>
+          <div id="accSetup" class="hidden border-t border-hydro-border bg-white p-5 text-sm leading-relaxed text-hydro-muted">
+            <ol class="list-decimal space-y-2 pl-5">
+              <li>Buka <strong>console.firebase.google.com</strong> dan buat proyek baru.</li>
+              <li>Masuk ke menu <strong>Build &gt; Realtime Database</strong>, klik <strong>Create Database</strong>, lalu pilih mode <strong>Start in test mode</strong> untuk pengujian awal.</li>
+              <li>Salin URL database-nya (berakhiran <code class="rounded bg-hydro-bg px-1 font-mono text-xs">.firebaseio.com</code> atau <code class="rounded bg-hydro-bg px-1 font-mono text-xs">.firebasedatabase.app</code>).</li>
+              <li>Klik tombol <strong>Hubungkan Firebase</strong> di pojok kanan atas website ini dan tempel URL tersebut agar grafik langsung mengambil data *live* dari ESP32-mu.</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Research Team Section (Editorial Style at Bottom) -->
+    <section id="tim" class="border-t border-hydro-border pt-10 pb-2">
+      <p class="font-mono text-xs font-semibold uppercase tracking-widest text-hydro-teal">
+        RESEARCH TEAM / KELOMPOK 03
+      </p>
+      <h2 class="mt-2 font-editorial text-4xl font-semibold tracking-tight text-hydro-navy sm:text-5xl">
+        Tim penelitian.
+      </h2>
+
+      <div class="mt-8 grid gap-x-10 gap-y-8 border-t border-b border-hydro-border py-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <p class="font-mono text-xs text-hydro-muted">01</p>
+          <p class="mt-1.5 font-editorial text-xl font-semibold text-hydro-navy">Justin Young</p>
+          <p class="mt-0.5 font-mono text-xs font-medium text-hydro-teal">12325004</p>
+        </div>
+        <div>
+          <p class="font-mono text-xs text-hydro-muted">02</p>
+          <p class="mt-1.5 font-editorial text-xl font-semibold text-hydro-navy">Daniel Maurice</p>
+          <p class="mt-0.5 font-mono text-xs font-medium text-hydro-teal">12325018</p>
+        </div>
+        <div>
+          <p class="font-mono text-xs text-hydro-muted">03</p>
+          <p class="mt-1.5 font-editorial text-xl font-semibold text-hydro-navy">Hana Fayaza</p>
+          <p class="mt-0.5 font-mono text-xs font-medium text-hydro-teal">12325046</p>
+        </div>
+        <div>
+          <p class="font-mono text-xs text-hydro-muted">04</p>
+          <p class="mt-1.5 font-editorial text-xl font-semibold text-hydro-navy">Justin Gery</p>
+          <p class="mt-0.5 font-mono text-xs font-medium text-hydro-teal">12325056</p>
+        </div>
+      </div>
+
+      <p class="mt-4 text-sm text-hydro-muted">
+        Teknik Geofisika · Pengembangan Sistem Peringatan Dini Kebakaran Lahan Gambut
+      </p>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="mt-12 border-t border-hydro-border bg-white py-6">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 text-xs text-hydro-muted sm:px-6">
+      <span class="font-mono">PEAT HydroStat · Peat-Moisture Meter (Kelompok 3)</span>
+      <span>ESP32 + Bot Telegram + Firebase Realtime Ready</span>
+    </div>
+  </footer>
+
+  <!-- Firebase Modal -->
+  <div id="firebaseModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-hydro-navy/60 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-2xl border border-hydro-border bg-white p-6 shadow-xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-editorial text-xl font-semibold text-hydro-navy">Hubungkan Firebase Realtime</h3>
+        <button id="closeFirebaseBtn" type="button" class="rounded-lg px-2 py-1 font-mono text-sm text-hydro-muted hover:bg-hydro-bg">✕</button>
+      </div>
+      <p class="mt-2 text-xs leading-relaxed text-hydro-muted">
+        Masukkan URL Firebase Realtime Database milikmu. Website akan membaca endpoint <code class="font-mono text-hydro-navy">/terbaru.json</code> dan <code class="font-mono text-hydro-navy">/riwayat.json</code> setiap 3 detik.
+      </p>
+      <div class="mt-4 space-y-3">
+        <div>
+          <label for="firebaseUrlInput" class="mb-1 block font-mono text-xs font-semibold text-hydro-navy">URL Database Firebase</label>
+          <input id="firebaseUrlInput" type="url" placeholder="https://peat-meter-default-rtdb.asia-southeast1.firebasedatabase.app" class="w-full rounded-lg border border-hydro-border bg-hydro-bg px-3 py-2 font-mono text-xs text-hydro-navy focus:border-hydro-teal focus:outline-none" />
+        </div>
+        <p id="firebaseModalMsg" class="hidden text-xs font-medium"></p>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="disconnectFirebaseBtn" type="button" class="rounded-lg border border-hydro-border px-3 py-2 text-xs font-semibold text-hydro-muted hover:bg-hydro-bg">
+            Pakai Mode Demo
+          </button>
+          <button id="saveFirebaseBtn" type="button" class="rounded-lg bg-hydro-navy px-4 py-2 text-xs font-semibold text-white hover:bg-hydro-navyLight">
+            Simpan &amp; Sambungkan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Zoom Chart Modal -->
+  <div id="zoomModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-hydro-navy/70 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-4xl rounded-2xl border border-hydro-border bg-white p-6 shadow-xl">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 class="font-editorial text-xl font-semibold text-hydro-navy">Tampilan Grafik Diperbesar</h3>
+        <button id="closeZoomBtn" type="button" class="rounded-lg px-2.5 py-1 font-mono text-sm text-hydro-muted hover:bg-hydro-bg">✕ Tutup</button>
+      </div>
+      <div class="relative h-96 w-full">
+        <canvas id="zoomChartCanvas"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 right-5 z-50 translate-y-4 rounded-xl bg-hydro-navy px-4 py-2.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-all duration-300">
+    Tersalin!
+  </div>
+
+  <script>
+    const INITIAL_DATA = [
+      { date: '09/12/2026', time: '13:53', raw: 2458, persen: 41, status: 'LEMBAP' },
+      { date: '09/12/2026', time: '13:53', raw: 2678, persen: 29, status: 'KERING' },
+      { date: '09/12/2026', time: '13:53', raw: 3074, persen: 7, status: 'KERING' },
+      { date: '09/12/2026', time: '13:54', raw: 3077, persen: 6, status: 'KERING' },
+      { date: '09/12/2026', time: '13:55', raw: 1632, persen: 87, status: 'BASAH' },
+      { date: '09/12/2026', time: '13:56', raw: 1982, persen: 67, status: 'BASAH' },
+      { date: '09/12/2026', time: '13:57', raw: 1361, persen: 100, status: 'BASAH' },
+      { date: '09/12/2026', time: '13:59', raw: 1376, persen: 100, status: 'BASAH' }
+    ];
+
+    const DEFAULT_FIREBASE_URL = 'https://peat-hydrostat-default-rtdb.asia-southeast1.firebasedatabase.app';
+    let seriesData = [...INITIAL_DATA];
+    let chartMode = 'persen';
+    let mainChart = null;
+    let zoomChart = null;
+    let firebaseUrl = DEFAULT_FIREBASE_URL;
+    let pollTimer = null;
+    let animPaused = false;
+
+    function getStatusInfo(persen, thresh = 30) {
+      if (persen < thresh) {
+        return {
+          text: 'KERING',
+          dotClass: 'bg-orange-400',
+          kpiClass: 'text-orange-600',
+          badgeBg: 'bg-orange-100 text-orange-700',
+          arcColor: '#F97316',
+          advice: 'Tanah gambut terlalu kering. Bot Telegram mengirim peringatan penyiraman.'
+        };
+      }
+      if (persen < 60) {
+        return {
+          text: 'LEMBAP',
+          dotClass: 'bg-sky-400',
+          kpiClass: 'text-hydro-teal',
+          badgeBg: 'bg-hydro-soft text-hydro-teal',
+          arcColor: '#0EA5E9',
+          advice: 'Kelembapan tanah berada pada rentang sedang dan stabil.'
+        };
+      }
+      return {
+        text: 'BASAH',
+        dotClass: 'bg-emerald-400',
+        kpiClass: 'text-emerald-700',
+        badgeBg: 'bg-emerald-100 text-emerald-700',
+        arcColor: '#10B981',
+        advice: 'Kadar air gambut cukup tinggi dan aman dari kekeringan.'
+      };
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-4');
+      }, 2200);
+    }
+
+    function copyText(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('Gagal menyalin otomatis.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function renderLatest() {
+      const latest = seriesData[seriesData.length - 1] || INITIAL_DATA[0];
+      const thresh = parseInt(document.getElementById('sliderThresh').value, 10) || 30;
+      const info = getStatusInfo(latest.persen, thresh);
+
+      document.getElementById('heroPercent').textContent = latest.persen + '%';
+      document.getElementById('heroRaw').textContent = latest.raw;
+      document.getElementById('heroStatusText').textContent = info.text;
+      document.getElementById('heroAdvice').textContent = info.advice;
+      document.getElementById('heroTimestamp').textContent = 'UPDATE: ' + latest.time + ' WIB';
+      document.getElementById('plateStatusLine').textContent =
+        latest.persen + '% ' + info.text + ' · Raw ADC ' + latest.raw;
+
+      const dot = document.getElementById('heroStatusDot');
+      dot.className = 'h-2 w-2 rounded-full ' + info.dotClass;
+
+      const circumference = 263.89;
+      const offset = circumference - (Math.max(0, Math.min(100, latest.persen)) / 100) * circumference;
+      const arc = document.getElementById('gaugeArc');
+      arc.style.strokeDashoffset = offset;
+      arc.style.stroke = info.arcColor;
+
+      document.getElementById('kpiPercent').textContent = latest.persen + '%';
+      document.getElementById('kpiRaw').textContent = latest.raw;
+      const kpiStatus = document.getElementById('kpiStatus');
+      kpiStatus.textContent = info.text;
+      kpiStatus.className = 'mt-2 font-mono text-3xl font-bold ' + info.kpiClass;
+      document.getElementById('kpiStatusSub').textContent = 'Ambang kering: < ' + thresh + '%';
+      document.getElementById('kpiCount').textContent = seriesData.length;
+      renderHistoryTable();
+    }
+
+    function renderHistoryTable() {
+      const tbody = document.getElementById('historyTableBody');
+      if (!tbody) return;
+      const thresh = parseInt(document.getElementById('sliderThresh').value, 10) || 30;
+      const rows = [...seriesData].reverse().map(d => {
+        const st = getStatusInfo(d.persen, thresh);
+        return '<tr class="hover:bg-hydro-bg/60">' +
+          '<td class="px-5 py-2.5 text-hydro-muted">' + (d.date || '-') + '</td>' +
+          '<td class="px-5 py-2.5 font-semibold text-hydro-navy">' + d.time + '</td>' +
+          '<td class="px-5 py-2.5 font-bold text-hydro-navy">' + d.persen + '%</td>' +
+          '<td class="px-5 py-2.5 text-hydro-teal">' + d.raw + '</td>' +
+          '<td class="px-5 py-2.5"><span class="rounded-full px-2 py-0.5 text-[11px] font-bold ' + st.badgeBg + '">' + st.text + '</span></td>' +
+          '</tr>';
+      }).join('');
+      tbody.innerHTML = rows;
+    }
+
+    function buildChartConfig() {
+      const labels = seriesData.map(d => d.time);
+      const values = seriesData.map(d => chartMode === 'persen' ? d.persen : d.raw);
+      const thresh = parseInt(document.getElementById('sliderThresh').value, 10) || 30;
+
+      const datasets = [{
+        label: chartMode === 'persen' ? 'Kelembapan (%)' : 'Raw ADC (12-bit)',
+        data: values,
+        borderColor: '#0891B2',
+        backgroundColor: 'rgba(14, 165, 233, 0.12)',
+        borderWidth: 2.5,
+        pointBackgroundColor: '#0F2744',
+        pointRadius: 4,
+        tension: 0.3,
+        fill: true
+      }];
+
+      if (chartMode === 'persen') {
+        datasets.push({
+          label: 'Batas Kering (' + thresh + '%)',
+          data: labels.map(() => thresh),
+          borderColor: '#EA580C',
+          borderDash: [6, 6],
+          borderWidth: 1.5,
+          pointRadius: 0,
+          fill: false
+        });
+      }
+
+      return {
+        type: 'line',
+        data: { labels, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: { font: { family: 'JetBrains Mono', size: 11 }, color: '#0F2744' }
+            }
+          },
+          scales: {
+            y: {
+              min: chartMode === 'persen' ? 0 : 1000,
+              max: chartMode === 'persen' ? 105 : 4100,
+              ticks: { font: { family: 'JetBrains Mono', size: 11 }, color: '#52657A' },
+              grid: { color: '#E2E8F0' }
+            },
+            x: {
+              ticks: { font: { family: 'JetBrains Mono', size: 11 }, color: '#52657A' },
+              grid: { display: false }
+            }
+          }
+        }
+      };
+    }
+
+    function renderCharts() {
+      const ctx = document.getElementById('moistureChart').getContext('2d');
+      if (mainChart) mainChart.destroy();
+      mainChart = new Chart(ctx, buildChartConfig());
+
+      const zoomModal = document.getElementById('zoomModal');
+      if (!zoomModal.classList.contains('hidden')) {
+        const zCtx = document.getElementById('zoomChartCanvas').getContext('2d');
+        if (zoomChart) zoomChart.destroy();
+        zoomChart = new Chart(zCtx, buildChartConfig());
+      }
+    }
+
+    function updateLab() {
+      const raw = parseInt(document.getElementById('sliderRaw').value, 10);
+      const dry = parseInt(document.getElementById('sliderDry').value, 10);
+      const wet = parseInt(document.getElementById('sliderWet').value, 10);
+      const thresh = parseInt(document.getElementById('sliderThresh').value, 10);
+
+      document.getElementById('valRaw').textContent = raw;
+      document.getElementById('valDry').textContent = dry;
+      document.getElementById('valWet').textContent = wet;
+      document.getElementById('valThresh').textContent = thresh + '%';
+      document.getElementById('labRawMirror').textContent = raw;
+
+      const denom = dry - wet;
+      let persen = 0;
+      if (denom !== 0) {
+        persen = Math.round(((raw - dry) * 100) / (wet - dry));
+      }
+      persen = Math.max(0, Math.min(100, persen));
+
+      const info = getStatusInfo(persen, thresh);
+      document.getElementById('labPercent').textContent = persen + '%';
+      document.getElementById('labBar').style.width = persen + '%';
+      const badge = document.getElementById('labStatusBadge');
+      badge.textContent = info.text;
+      badge.className = 'rounded-full px-2.5 py-0.5 font-mono text-xs font-bold ' + info.badgeBg;
+
+      document.getElementById('labFormula').textContent =
+        'map(' + raw + ', ' + dry + ', ' + wet + ', 0, 100) = ' + persen + '%';
+
+      renderLatest();
+      renderCharts();
+    }
+
+    function setConnectionUI(isLive, labelText) {
+      const dot = document.getElementById('connDot');
+      const label = document.getElementById('connLabel');
+      label.textContent = labelText;
+      dot.className = isLive
+        ? 'h-2 w-2 rounded-full bg-emerald-500 animate-pulse'
+        : 'h-2 w-2 rounded-full bg-hydro-teal';
+    }
+
+    async function fetchFirebaseData() {
+      if (!firebaseUrl) return;
+      const cleanUrl = firebaseUrl.replace(/\/+$/, '');
+      try {
+        const resHist = await fetch(cleanUrl + '/riwayat.json?limitToLast=20&orderBy="$key"');
+        if (!resHist.ok) throw new Error('HTTP ' + resHist.status);
+        const histObj = await resHist.json();
+        if (histObj && typeof histObj === 'object') {
+          const parsed = Object.values(histObj).map((item, idx) => ({
+            date: item.tanggal || '-',
+            time: item.waktu || ('#' + (idx + 1)),
+            raw: Number(item.raw) || 0,
+            persen: Number(item.persen) || 0,
+            status: item.status || 'LEMBAP'
+          }));
+          if (parsed.length > 0) {
+            seriesData = parsed;
+            renderLatest();
+            renderCharts();
+            setConnectionUI(true, 'Firebase Live');
+            return;
+          }
+        }
+        const resLatest = await fetch(cleanUrl + '/terbaru.json');
+        if (resLatest.ok) {
+          const latestObj = await resLatest.json();
+          if (latestObj && typeof latestObj === 'object') {
+            const now = new Date();
+            const hhmm = latestObj.waktu || now.toTimeString().slice(0, 5);
+            const ddmmyyyy = latestObj.tanggal || now.toLocaleDateString('id-ID');
+            seriesData.push({
+              date: ddmmyyyy,
+              time: hhmm,
+              raw: Number(latestObj.raw) || 0,
+              persen: Number(latestObj.persen) || 0,
+              status: latestObj.status || 'LEMBAP'
+            });
+            if (seriesData.length > 25) seriesData.shift();
+            renderLatest();
+            renderCharts();
+            setConnectionUI(true, 'Firebase Live');
+            return;
+          }
+        }
+        setConnectionUI(false, 'Firebase Siap');
+      } catch (err) {
+        setConnectionUI(false, 'Mode Demo');
+      }
+    }
+
+    function startPolling(url) {
+      if (pollTimer) clearInterval(pollTimer);
+      firebaseUrl = url;
+      try { localStorage.setItem('peat_firebase_url', url); } catch (e) {}
+      fetchFirebaseData();
+      pollTimer = setInterval(fetchFirebaseData, 3000);
+    }
+
+    function stopPolling() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = null;
+      firebaseUrl = '';
+      try { localStorage.removeItem('peat_firebase_url'); } catch (e) {}
+      seriesData = [...INITIAL_DATA];
+      setConnectionUI(false, 'Mode Demo');
+      renderLatest();
+      renderCharts();
+    }
+
+    function applySavedMeta() {
+      try {
+        const loc = localStorage.getItem('peat_loc') || '';
+        const coords = localStorage.getItem('peat_coords') || '';
+        const grp = localStorage.getItem('peat_group') || '';
+        if (loc) {
+          document.getElementById('inputLocationName').value = loc;
+          document.getElementById('previewStationName').textContent = loc;
+        }
+        if (coords) {
+          document.getElementById('inputCoords').value = coords;
+          document.getElementById('previewCoords').textContent = coords;
+        }
+        if (grp) {
+          document.getElementById('inputGroupName').value = grp;
+          document.getElementById('previewGroup').textContent = 'Tim: ' + grp;
+        }
+      } catch (e) {}
+    }
+
+    document.getElementById('toggleAnimBtn').addEventListener('click', () => {
+      animPaused = !animPaused;
+      document.getElementById('heroPlate').classList.toggle('animations-paused', animPaused);
+      document.getElementById('toggleAnimBtn').textContent = animPaused ? 'Putar Animasi' : 'Jeda Animasi';
+    });
+
+    ['sliderRaw', 'sliderDry', 'sliderWet', 'sliderThresh'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateLab);
+    });
+
+    document.getElementById('modePercentBtn').addEventListener('click', () => {
+      chartMode = 'persen';
+      document.getElementById('modePercentBtn').className = 'rounded-md bg-hydro-navy px-3 py-1 font-mono text-xs font-semibold text-white transition';
+      document.getElementById('modeRawBtn').className = 'rounded-md px-3 py-1 font-mono text-xs font-semibold text-hydro-muted transition hover:text-hydro-navy';
+      renderCharts();
+    });
+
+    document.getElementById('modeRawBtn').addEventListener('click', () => {
+      chartMode = 'raw';
+      document.getElementById('modeRawBtn').className = 'rounded-md bg-hydro-navy px-3 py-1 font-mono text-xs font-semibold text-white transition';
+      document.getElementById('modePercentBtn').className = 'rounded-md px-3 py-1 font-mono text-xs font-semibold text-hydro-muted transition hover:text-hydro-navy';
+      renderCharts();
+    });
+
+    document.getElementById('simNewPointBtn').addEventListener('click', () => {
+      const last = seriesData[seriesData.length - 1] || INITIAL_DATA[0];
+      const delta = Math.floor(Math.random() * 240) - 120;
+      const newRaw = Math.max(1200, Math.min(3400, last.raw + delta));
+      const dry = parseInt(document.getElementById('sliderDry').value, 10);
+      const wet = parseInt(document.getElementById('sliderWet').value, 10);
+      const newPersen = Math.max(0, Math.min(100, Math.round(((newRaw - dry) * 100) / (wet - dry))));
+      const now = new Date();
+      const timeLabel = now.toTimeString().slice(0, 5);
+      const dateLabel = now.toLocaleDateString('id-ID');
+      seriesData.push({ date: dateLabel, time: timeLabel, raw: newRaw, persen: newPersen, status: getStatusInfo(newPersen).text });
+      if (seriesData.length > 20) seriesData.shift();
+      renderLatest();
+      renderCharts();
+      showToast('Data simulasi baru ditambahkan (' + newPersen + '%)');
+    });
+
+    document.getElementById('resetDemoBtn').addEventListener('click', () => {
+      seriesData = [...INITIAL_DATA];
+      renderLatest();
+      renderCharts();
+      showToast('Data demo dikembalikan ke awal');
+    });
+
+    document.getElementById('copyConstBtn').addEventListener('click', () => {
+      const dry = document.getElementById('sliderDry').value;
+      const wet = document.getElementById('sliderWet').value;
+      const thresh = document.getElementById('sliderThresh').value;
+      const snippet = `const int NILAI_KERING = ${dry};\nconst int NILAI_BASAH  = ${wet};\nconst int BATAS_KERING = ${thresh};`;
+      copyText(snippet, 'Konstanta kalibrasi tersalin!');
+    });
+
+    document.getElementById('copyEspCodeBtn').addEventListener('click', () => {
+      const code = document.getElementById('espCodeBlock').textContent;
+      copyText(code, 'Snippet Firebase ESP32 tersalin!');
+    });
+
+    document.getElementById('saveMetaBtn').addEventListener('click', () => {
+      const loc = document.getElementById('inputLocationName').value.trim();
+      const coords = document.getElementById('inputCoords').value.trim();
+      const grp = document.getElementById('inputGroupName').value.trim();
+      try {
+        if (loc) localStorage.setItem('peat_loc', loc);
+        if (coords) localStorage.setItem('peat_coords', coords);
+        if (grp) localStorage.setItem('peat_group', grp);
+      } catch (e) {}
+      if (loc) document.getElementById('previewStationName').textContent = loc;
+      if (coords) document.getElementById('previewCoords').textContent = coords;
+      if (grp) document.getElementById('previewGroup').textContent = 'Tim: ' + grp;
+      showToast('Informasi stasiun diperbarui!');
+    });
+
+    document.querySelectorAll('.acc-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = document.getElementById(btn.getAttribute('data-acc'));
+        const isHidden = target.classList.contains('hidden');
+        target.classList.toggle('hidden');
+        btn.querySelector('span.text-lg').textContent = isHidden ? '−' : '+';
+      });
+    });
+
+    const fbModal = document.getElementById('firebaseModal');
+    document.getElementById('openFirebaseBtn').addEventListener('click', () => {
+      fbModal.classList.remove('hidden');
+      fbModal.classList.add('flex');
+    });
+    document.getElementById('closeFirebaseBtn').addEventListener('click', () => {
+      fbModal.classList.add('hidden');
+      fbModal.classList.remove('flex');
+    });
+    document.getElementById('saveFirebaseBtn').addEventListener('click', () => {
+      const url = document.getElementById('firebaseUrlInput').value.trim();
+      const msgEl = document.getElementById('firebaseModalMsg');
+      if (!url.startsWith('https://')) {
+        msgEl.textContent = 'URL harus diawali https://';
+        msgEl.className = 'text-xs font-medium text-orange-600';
+        msgEl.classList.remove('hidden');
+        return;
+      }
+      msgEl.classList.add('hidden');
+      fbModal.classList.add('hidden');
+      fbModal.classList.remove('flex');
+      try { localStorage.removeItem('peat_demo_mode'); } catch (e) {}
+      startPolling(url);
+      showToast('Menghubungkan ke Firebase...');
+    });
+    document.getElementById('disconnectFirebaseBtn').addEventListener('click', () => {
+      fbModal.classList.add('hidden');
+      fbModal.classList.remove('flex');
+      try { localStorage.setItem('peat_demo_mode', '1'); } catch (e) {}
+      stopPolling();
+      showToast('Kembali ke Mode Demo');
+    });
+
+    const zModal = document.getElementById('zoomModal');
+    document.getElementById('zoomChartBtn').addEventListener('click', () => {
+      zModal.classList.remove('hidden');
+      zModal.classList.add('flex');
+      renderCharts();
+    });
+    document.getElementById('closeZoomBtn').addEventListener('click', () => {
+      zModal.classList.add('hidden');
+      zModal.classList.remove('flex');
+    });
+
+    applySavedMeta();
+    updateLab();
+    try {
+      const isDemoForced = localStorage.getItem('peat_demo_mode') === '1';
+      const savedUrl = localStorage.getItem('peat_firebase_url') || DEFAULT_FIREBASE_URL;
+      document.getElementById('firebaseUrlInput').value = savedUrl;
+      if (!isDemoForced && savedUrl) {
+        startPolling(savedUrl);
+      }
+    } catch (e) {
+      document.getElementById('firebaseUrlInput').value = DEFAULT_FIREBASE_URL;
+      startPolling(DEFAULT_FIREBASE_URL);
+    }
+  </script>
+</body>
+</html>
